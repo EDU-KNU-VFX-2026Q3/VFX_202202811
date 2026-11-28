@@ -1,12 +1,14 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// 프리팹(이펙트 등)의 인스턴스를 생성하는 액터.
 /// 트리거의 이벤트에 연결해서 쓴다. 목록에 넣은 프리팹은 한 번에 모두 생성된다.
 /// - InstantiateHere(): 이 오브젝트의 위치에 생성 (예: Trigger_OnInteract에 연결)
+/// - InstantiateAtHit(Vector3, Vector3): 맞은 위치에 표면 방향으로 생성
+///   (예: Trigger_OnHitPoint.OnHitSurface에 Dynamic Vector3, Vector3로 연결) — 맞는 대상에는 이것을 권장
 /// - InstantiateAtObject(GameObject): 넘겨받은 오브젝트의 위치에 생성
-///   (예: Trigger_OnTriggerTag.OnEnter에 Dynamic GameObject로 연결하면, 들어온 총알의 위치에 생성)
+///   (예: Trigger_OnTriggerTag.OnEnter에 Dynamic GameObject로 연결)
 /// </summary>
 public class Actor_Instantiate : MonoBehaviour
 {
@@ -27,13 +29,12 @@ public class Actor_Instantiate : MonoBehaviour
     [Tooltip("한 번에 함께 생성할 프리팹 목록")]
     public List<Entry> prefabs = new List<Entry>();
 
-    [Header("표면에 생성")]
-    [Tooltip("지정하면 생성 위치를 이 콜라이더의 표면으로 옮긴다. " +
-             "총알 감지용 Trigger 콜라이더가 아니라 표적 본체의 콜라이더를 넣는다.")]
+    [Header("표면에 생성 (InstantiateAtObject 전용)")]
+    [Tooltip("InstantiateAtObject에서만 쓴다. 지정하면 생성 위치를 이 콜라이더의 표면으로 옮긴다. " +
+             "InstantiateAtHit은 표면 방향을 직접 받으므로 필요 없다.")]
     public Collider surfaceCollider;
 
-    [Tooltip("총알이 표적을 뚫고 지나간 뒤에 감지되어도, 총알이 날아온 방향으로 거슬러 올라가 " +
-             "처음 들어온 표면(앞면)을 찾는다. 찾지 못하면 가장 가까운 표면 점을 쓴다.")]
+    [Tooltip("InstantiateAtObject에서만 쓴다. 총알이 날아온 방향으로 거슬러 올라가 처음 들어온 표면(앞면)을 찾는다.")]
     [Min(0f)] public float traceBackDistance = 5f;
 
     [Header("기타")]
@@ -44,6 +45,13 @@ public class Actor_Instantiate : MonoBehaviour
     public void InstantiateHere()
     {
         InstantiateAt(transform.position, Vector3.up);
+    }
+
+    /// <summary>맞은 위치에 표면 방향으로 생성 (Dynamic Vector3, Vector3로 연결)</summary>
+    public void InstantiateAtHit(Vector3 point, Vector3 normal)
+    {
+        if (normal.sqrMagnitude < 0.0001f) normal = Vector3.up;
+        InstantiateAt(point, normal.normalized);
     }
 
     /// <summary>넘겨받은 오브젝트의 위치에 생성 (Dynamic GameObject로 연결)</summary>
@@ -66,7 +74,7 @@ public class Actor_Instantiate : MonoBehaviour
         InstantiateAt(position, normal);
     }
 
-    /// <summary>지정한 위치에 생성 (스크립트에서 호출)</summary>
+    /// <summary>지정한 위치에 생성 (방향은 월드 위쪽)</summary>
     public void InstantiateAtPosition(Vector3 position)
     {
         InstantiateAt(position, Vector3.up);

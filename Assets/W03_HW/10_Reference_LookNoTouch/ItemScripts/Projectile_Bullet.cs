@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody), typeof(Collider))]
 public class Projectile_Bullet : MonoBehaviour
@@ -13,6 +14,10 @@ public class Projectile_Bullet : MonoBehaviour
     [Header("이펙트 연결")]
     public GameObjectEvent OnHit;
 
+    // 지금 날아가고 있는 총알들의 Collider (총알끼리 충돌하지 않게 하기 위함)
+    private static readonly List<Collider> activeBullets = new List<Collider>();
+
+    private Collider myCollider;
     private Vector3 startPosition;
     private float spawnTime;
     private GameObject shooter;
@@ -21,6 +26,7 @@ public class Projectile_Bullet : MonoBehaviour
     {
         // 고속 이동 시 관통(터널링) 방지
         GetComponent<Rigidbody>().collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        myCollider = GetComponent<Collider>();
     }
 
     public void Launch(GameObject sender, Vector3 origin, Vector3 direction, float speed)
@@ -28,6 +34,13 @@ public class Projectile_Bullet : MonoBehaviour
         shooter = sender;
         startPosition = origin;
         spawnTime = Time.time;
+
+        // 다른 총알과의 충돌 끄기 (빠르게 쏠 때 총구에서 겹쳐 생겨 서로 부딪혀 사라지는 문제 방지)
+        foreach (Collider other in activeBullets)
+        {
+            if (other != null) Physics.IgnoreCollision(myCollider, other);
+        }
+        activeBullets.Add(myCollider);
 
         transform.position = origin;
         transform.rotation = Quaternion.LookRotation(direction);
@@ -59,5 +72,10 @@ public class Projectile_Bullet : MonoBehaviour
 
         OnHit?.Invoke(collision.gameObject);
         Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        activeBullets.Remove(myCollider);
     }
 }
