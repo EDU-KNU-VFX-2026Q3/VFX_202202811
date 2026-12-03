@@ -16,7 +16,7 @@ MonoBehaviour:
   ConfigName: Keyboard, Mouse
   Gravity: -9.81
   PlayerRotSpeed: 0.1
-  WalkSpeed: 1.5
+  WalkSpeed: 3
   RunSpeed: 3.5
   Friction: 0.9
   ClimbSpeed: 1.2
