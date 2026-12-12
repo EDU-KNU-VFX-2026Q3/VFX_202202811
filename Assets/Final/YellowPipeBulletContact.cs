@@ -15,8 +15,26 @@ public sealed class YellowPipeBulletContact : MonoBehaviour
     private Material crackEdge;
     private Material crackCenter;
 
+    private Trigger_OnHitPoint pipeTrigger;
+
+    private void Awake()
+    {
+        if (gameObject.scene.name != "Final")
+            return;
+        pipeTrigger = gameObject.AddComponent<Trigger_OnHitPoint>();
+        pipeTrigger.AcceptProjectile = true;
+        pipeTrigger.AcceptArea = false;
+        pipeTrigger.AcceptMelee = false;
+        pipeTrigger.AcceptBeam = false;
+        pipeTrigger.RequiredTags = new[] { "Bullet" };
+        pipeTrigger.OnHitPositionAndNormal = new UnityEngine.Events.UnityEvent<Vector3, Vector3>();
+        pipeTrigger.OnHitPositionAndNormal.AddListener(PipeHit);
+    }
+
     private void OnCollisionEnter(Collision hit)
     {
+        if (pipeTrigger != null)
+            return;
         if (hit.contactCount == 0)
         {
             HandleCollider(hit.collider, null);
@@ -28,7 +46,8 @@ public sealed class YellowPipeBulletContact : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        HandleCollider(other, null);
+        if (pipeTrigger == null)
+            HandleCollider(other, null);
     }
 
     private void HandleCollider(Collider other, ContactPoint? contact)
@@ -43,7 +62,9 @@ public sealed class YellowPipeBulletContact : MonoBehaviour
 
     internal void OnProjectileImpact(GameObject projectile)
     {
-        ApplyImpact(projectile, null);
+        // In Final, the course trigger on the pipe reports this same collision at its contact point.
+        if (pipeTrigger == null)
+            ApplyImpact(projectile, null);
     }
 
     private void ApplyImpact(GameObject projectile, ContactPoint? contact)
@@ -51,15 +72,7 @@ public sealed class YellowPipeBulletContact : MonoBehaviour
         if (projectile == null)
             return;
 
-        if (!waterStopped)
-        {
-            waterStopped = true;
-            GetComponent<WaterSwitch>().StopWater();
-            FinalWaterRoomRecordingLabels.ShowPuddle(gameObject.scene);
-            Transform splashLight = transform.Find("Point Light (2)");
-            if (splashLight != null && splashLight.TryGetComponent<Light>(out var light))
-                light.enabled = false;
-        }
+        StopLeak();
 
         // Both collision listeners can report one shot. Only count it once.
         int projectileId = projectile.GetInstanceID();
@@ -77,7 +90,33 @@ public sealed class YellowPipeBulletContact : MonoBehaviour
         if (recentProjectileHits.Count >= 24)
             recentProjectileHits.Dequeue();
         recentProjectileHits.Enqueue(projectileId);
-        Shader shader = pipeRenderer.sharedMaterial.shader;
+        DrawImpact(surface, pipeRenderer.sharedMaterial.shader, point, normal);
+    }
+
+    private void PipeHit(Vector3 point, Vector3 normal)
+    {
+        StopLeak();
+        var surface = GetComponent<MeshCollider>();
+        var pipeRenderer = GetComponent<MeshRenderer>();
+        if (surface != null && pipeRenderer != null && pipeRenderer.sharedMaterial != null)
+            DrawImpact(surface, pipeRenderer.sharedMaterial.shader, point, normal);
+    }
+
+    private void StopLeak()
+    {
+        if (!waterStopped)
+        {
+            waterStopped = true;
+            GetComponent<WaterSwitch>().StopWater();
+            FinalWaterRoomRecordingLabels.ShowPuddle(gameObject.scene);
+            Transform splashLight = transform.Find("Point Light (2)");
+            if (splashLight != null && splashLight.TryGetComponent<Light>(out var light))
+                light.enabled = false;
+        }
+    }
+
+    private void DrawImpact(Collider surface, Shader shader, Vector3 point, Vector3 normal)
+    {
         LeaveCrack(surface, shader, point, normal);
         StartCoroutine(EmitSparks(shader, point, normal));
     }
@@ -289,6 +328,8 @@ public sealed class YellowPipeBulletContact : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (pipeTrigger != null)
+            pipeTrigger.OnHitPositionAndNormal.RemoveListener(PipeHit);
         if (crackEdge != null)
             Destroy(crackEdge);
         if (crackCenter != null)

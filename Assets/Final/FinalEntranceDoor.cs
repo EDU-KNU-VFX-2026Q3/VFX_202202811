@@ -4,15 +4,32 @@ using UnityEngine.SceneManagement;
 [DisallowMultipleComponent]
 public sealed class FinalEntranceDoor : MonoBehaviour
 {
-    private const float OpenDistance = 1f;
     private const float OpenDuration = 0.7f;
+    private const float LaserDistance = 1.05f;
+    private const float LaserDepth = 0.22f;
 
-    private CharacterController player;
-    private BoxCollider panel;
+    private Trigger_OnTriggerTag alarm;
+    private BoxCollider alarmVolume;
+    private FinalAlarmScan laser;
     private Quaternion closedRotation;
     private Quaternion openRotation;
-    private bool opening;
     private float elapsed;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RegisterEntrance()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void InstallLoadedEntrances()
+    {
+        for (int i = 0; i < SceneManager.sceneCount; i++)
+            Install(SceneManager.GetSceneAt(i));
+    }
+
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Install(scene);
 
     internal static void Install(Scene scene)
     {
@@ -20,60 +37,109 @@ public sealed class FinalEntranceDoor : MonoBehaviour
             return;
 
         Transform hangar = null;
-        Transform character = null;
+        Trigger_OnTriggerTag trigger = null;
         foreach (var root in scene.GetRootGameObjects())
         {
             if (root.name == "Industrial_Zone_Hangar_Wooden")
                 hangar = root.transform;
-            else if (root.name == "Shooter")
-                character = root.transform.Find("Character_VFX");
+            else if (root.name == "Zone_Alarm")
+                trigger = root.GetComponent<Trigger_OnTriggerTag>();
         }
 
-        if (hangar == null || character == null || !character.TryGetComponent<CharacterController>(out var controller))
+        if (!FindEntrance(hangar, out var hinge, out var frame, out var panel)
+            || trigger == null || !trigger.TryGetComponent<BoxCollider>(out var volume))
         {
-            Debug.LogWarning("[Final Entrance] 물방 입구 또는 플레이어를 찾을 수 없습니다.");
+            Debug.LogWarning("[Final Entrance] 입구 문짝 또는 경보 트리거를 찾을 수 없습니다.");
             return;
         }
+        if (hinge.TryGetComponent<FinalEntranceDoor>(out _))
+            return;
 
-        // The hangar contains a second, identically named door far from the water room.
-        // Both positions are in hangar space and follow the building if it moves.
-        Transform hinge = FindAt(hangar, "Hangar_Wooden_Small_Room_Door",
-            new Vector3(-30.061f, 2.038f, 19.44f));
-        Transform frame = FindAt(hangar, "Hangar_Wooden_Small_Room_Door_Frame",
-            new Vector3(-30.16f, 0.018f, 18.19f));
-        if (hinge == null || frame == null || !hinge.TryGetComponent<BoxCollider>(out var box))
+        float width = panel.size.z * Mathf.Abs(hinge.lossyScale.z);
+        Vector3 position = GetLaserCenter(hinge, frame, panel);
+        Quaternion rotation = Quaternion.LookRotation(frame.forward, Vector3.up);
+        trigger.transform.SetPositionAndRotation(position, rotation);
+
+        // Keep the existing Player-tag event and its siren listener.
+        Vector3 scale = trigger.transform.lossyScale;
+        volume.center = new Vector3(0f, 0.60f / Mathf.Abs(scale.y), 0f);
+        volume.size = new Vector3(LaserDepth / Mathf.Abs(scale.x), 1.2f / Mathf.Abs(scale.y),
+            width / Mathf.Abs(scale.z));
+        volume.isTrigger = true;
+        if (trigger.OnEnter == null)
+            trigger.OnEnter = new GameObjectEvent();
+        for (int i = 0; i < trigger.OnEnter.GetPersistentEventCount(); i++)
         {
-            Debug.LogWarning("[Final Entrance] 물방 입구의 문짝, 문틀 또는 Box Collider를 찾을 수 없습니다.");
-            return;
+            if (trigger.OnEnter.GetPersistentTarget(i) is Actor_Instantiate
+                && trigger.OnEnter.GetPersistentMethodName(i) == nameof(Actor_Instantiate.InstantiateAtObject))
+                trigger.OnEnter.SetPersistentListenerState(i, UnityEngine.Events.UnityEventCallState.Off);
         }
-        if (hinge.GetComponent<FinalEntranceDoor>() != null)
-            return;
 
         var door = hinge.gameObject.AddComponent<FinalEntranceDoor>();
-        door.player = controller;
-        door.panel = box;
+        door.alarm = trigger;
+        door.alarmVolume = volume;
+        door.laser = FinalAlarmScan.Install(trigger.transform, width + 0.26f, 0.48f);
         door.openRotation = hinge.localRotation;
         door.closedRotation = frame.localRotation;
         hinge.localRotation = door.closedRotation;
+        door.enabled = false;
+        trigger.OnEnter.AddListener(door.OpenFromAlarm);
+    }
+
+    internal static bool TryGetLaserCenter(Transform hangar, out Vector3 position)
+    {
+        if (FindEntrance(hangar, out var hinge, out var frame, out var panel))
+        {
+            position = GetLaserCenter(hinge, frame, panel);
+            return true;
+        }
+
+        position = default;
+        return false;
+    }
+
+    private static Vector3 GetLaserCenter(Transform hinge, Transform frame, BoxCollider panel)
+    {
+        Vector3 position = hinge.position + frame.rotation * Vector3.Scale(panel.center, hinge.lossyScale)
+            - frame.right * LaserDistance;
+        position.y = frame.position.y;
+        var physics = hinge.gameObject.scene.GetPhysicsScene();
+        if (physics.Raycast(position + Vector3.up * 0.9f, Vector3.down, out var floor,
+                1.35f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && floor.normal.y > 0.45f)
+            position.y = floor.point.y;
+        return position;
+    }
+
+    private static bool FindEntrance(Transform hangar, out Transform hinge, out Transform frame,
+        out BoxCollider panel)
+    {
+        hinge = FindAt(hangar, "Hangar_Wooden_Small_Room_Door", new Vector3(-30.061f, 2.038f, 19.44f));
+        frame = FindAt(hangar, "Hangar_Wooden_Small_Room_Door_Frame", new Vector3(-30.16f, 0.018f, 18.19f));
+        panel = hinge != null ? hinge.GetComponent<BoxCollider>() : null;
+        return hinge != null && frame != null && panel != null;
     }
 
     private static Transform FindAt(Transform parent, string partName, Vector3 localPosition)
     {
+        if (parent == null)
+            return null;
+
         foreach (Transform part in parent)
             if (part.name == partName && (part.localPosition - localPosition).sqrMagnitude < 1f)
                 return part;
         return null;
     }
 
+    private void OpenFromAlarm(GameObject player)
+    {
+        alarmVolume.enabled = false;
+        if (laser != null)
+            laser.Fade();
+        enabled = true;
+    }
+
     private void Update()
     {
-        if (!opening)
-        {
-            if (player == null || !player.enabled || !player.gameObject.activeInHierarchy || !PlayerAtEntrance())
-                return;
-            opening = true;
-        }
-
         elapsed += Time.deltaTime;
         float t = Mathf.Clamp01(elapsed / OpenDuration);
         transform.localRotation = Quaternion.Slerp(closedRotation, openRotation, Mathf.SmoothStep(0f, 1f, t));
@@ -81,16 +147,9 @@ public sealed class FinalEntranceDoor : MonoBehaviour
             enabled = false;
     }
 
-    private bool PlayerAtEntrance()
+    private void OnDestroy()
     {
-        // In the closed pose, local -X faces the starting room and local Z spans the doorway.
-        Vector3 worldPoint = player.transform.TransformPoint(player.center);
-        Vector3 localPoint = transform.InverseTransformPoint(worldPoint);
-        var bounds = new Bounds(panel.center, panel.size);
-        if (localPoint.x > bounds.center.x || localPoint.z < bounds.min.z || localPoint.z > bounds.max.z)
-            return false;
-
-        Vector3 nearest = transform.TransformPoint(bounds.ClosestPoint(localPoint));
-        return (nearest - worldPoint).sqrMagnitude <= OpenDistance * OpenDistance;
+        if (alarm != null)
+            alarm.OnEnter.RemoveListener(OpenFromAlarm);
     }
 }
