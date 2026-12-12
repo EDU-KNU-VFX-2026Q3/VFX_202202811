@@ -299,7 +299,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
 --- !u!114 &62805313837036883
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5330,3 +5330,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cbe75318ed1a50b9b28779c031ed1919, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Mid2TargetHitSetup
+  roomPrefab: {fileID: 1001, guid: d0e2b979701c5a8d8303ff736ca2be9f, type: 3}
+  targetPrefab: {fileID: 5061155805970085359, guid: 410e6bb8fee5dde9d3a834602fd21d4d, type: 3}
+  paintPrefab: {fileID: 917414906225264090, guid: 0389af118eeb55df97d9872f98bc8435, type: 3}

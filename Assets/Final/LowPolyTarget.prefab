@@ -71,7 +71,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: d6a35d936ff1380b4f88ccb7f7068e5c, type: 2}
-  - {fileID: 2100000, guid: 26a1f2db510cfd817c902703847a4499, type: 2}
+  - {fileID: 2100000, guid: e3c17dde2eeb5ad0a1b5ab18b322ca22, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -111,7 +111,7 @@ MeshCollider:
     m_Bits: 0
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
-  m_ProvidesContacts: 0
+  m_ProvidesContacts: 1
   m_Enabled: 1
   serializedVersion: 5
   m_Convex: 0
@@ -509,6 +509,7 @@ MonoBehaviour:
   marks: {fileID: 1415321260718128283}
   lamp: {fileID: 1424317601199531774}
   hitPoint: {fileID: 1347369739070108738}
+  waterRoomLights: {fileID: 114001, guid: d0e2b979701c5a8d8303ff736ca2be9f, type: 3}
 --- !u!1 &1612529029835946749
 GameObject:
   m_ObjectHideFlags: 0

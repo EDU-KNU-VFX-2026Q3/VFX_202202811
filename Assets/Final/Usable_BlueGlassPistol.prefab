@@ -104,6 +104,7 @@ GameObject:
   - component: {fileID: 5432044344699814787}
   - component: {fileID: 1879811881552367790}
   - component: {fileID: 2769193686024524750}
+  - component: {fileID: 814000000000000042}
   m_Layer: 6
   m_Name: Usable_BlueGlassPistol
   m_TagString: Untagged
@@ -10586,3 +10587,17 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!114 &814000000000000042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1216094465622195831}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42e950bea8ec52d682af33fee7451621, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FinalEffectsEntry
+  roomLights: {fileID: 114001, guid: d0e2b979701c5a8d8303ff736ca2be9f, type: 3}
+  projectileEffects: {fileID: 870667440224551003, guid: fc0ff782089f583d84eaddead5139156, type: 3}
