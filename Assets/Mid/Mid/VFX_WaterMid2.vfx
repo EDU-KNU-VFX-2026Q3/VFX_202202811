@@ -701,7 +701,7 @@ MonoBehaviour:
       m_Type:
         m_SerializableType: UnityEngine.Gradient, UnityEngine.CoreModule, Version=0.0.0.0,
           Culture=neutral, PublicKeyToken=null
-      m_SerializableObject: '{"colorKeys":[{"color":{"r":0.6084905862808228,"g":0.7822265625,"b":0.8113207817077637,"a":1.0},"time":0.06764324754476547},{"color":{"r":0.046057309955358508,"g":0.408988893032074,"b":0.650943398475647,"a":1.0},"time":0.2882429361343384}],"alphaKeys":[{"alpha":1.0,"time":0.0},{"alpha":1.0,"time":0.6647135019302368},{"alpha":0.0,"time":1.0}],"gradientMode":0}'
+      m_SerializableObject: '{"colorKeys":[{"color":{"r":0.6084905862808228,"g":0.7822265625,"b":0.8113207817077637,"a":1.0},"time":0.06764324754476547},{"color":{"r":0.054378777742385867,"g":0.15517236292362214,"b":0.24528300762176515,"a":1.0},"time":0.2882429361343384}],"alphaKeys":[{"alpha":1.0,"time":0.0},{"alpha":1.0,"time":0.6647135019302368},{"alpha":0.0,"time":1.0}],"gradientMode":0}'
     m_Space: -1
   m_Property:
     name: Color

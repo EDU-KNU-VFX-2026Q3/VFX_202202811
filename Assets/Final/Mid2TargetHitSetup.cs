@@ -43,6 +43,13 @@ public sealed class Mid2TargetHitSetup : MonoBehaviour
         if (handled || hitObject == null)
             return;
 
+        if (hitObject.GetComponentInParent<YellowPipeBulletContact>() is YellowPipeBulletContact pipe)
+        {
+            handled = true;
+            pipe.OnProjectileImpact(gameObject);
+            return;
+        }
+
         if (hitObject.TryGetComponent<Mid2LampLens>(out var lens))
         {
             handled = true;

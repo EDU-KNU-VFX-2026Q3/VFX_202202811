@@ -104,6 +104,7 @@ public sealed class Mid2TargetHit : MonoBehaviour
         var light = lamp.Target.GetComponent<Light>();
         if (light != null && !light.enabled)
             light.enabled = true;
+        FinalMissionComplete.ReportHit(this);
     }
 
     internal bool PlaceAtContact(Vector3 point, Vector3 normal)
