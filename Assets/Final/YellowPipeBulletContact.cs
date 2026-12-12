@@ -55,6 +55,7 @@ public sealed class YellowPipeBulletContact : MonoBehaviour
         {
             waterStopped = true;
             GetComponent<WaterSwitch>().StopWater();
+            FinalWaterRoomRecordingLabels.ShowPuddle(gameObject.scene);
             Transform splashLight = transform.Find("Point Light (2)");
             if (splashLight != null && splashLight.TryGetComponent<Light>(out var light))
                 light.enabled = false;

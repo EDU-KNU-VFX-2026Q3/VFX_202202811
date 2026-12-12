@@ -12,6 +12,7 @@ public sealed class FinalEffectsEntry : MonoBehaviour
         var scene = gameObject.scene;
         if (!Mid2TargetHit.IsActivityScene(scene.name))
             return;
+        FinalWaterRoomRecordingLabels.Install(scene);
         Mid2WaterRoomLights.BindPlacedPistol(scene, roomLights, projectileEffects, this);
         FinalEntranceDoor.Install(scene);
     }
